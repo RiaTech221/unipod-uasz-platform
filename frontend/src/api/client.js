@@ -1,4 +1,11 @@
-const API_BASE = '/api';
+const RAW_API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_BASE = RAW_API ? `${RAW_API}/api` : '/api';
+
+export function resolveApiUrl(path = '') {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  return RAW_API ? `${RAW_API}${path.startsWith('/') ? path : `/${path}`}` : path;
+}
 
 export function getToken() {
   return localStorage.getItem('unipod_token');
