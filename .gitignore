@@ -1,0 +1,36 @@
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Backend (Java / Maven)
+backend/target/
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# Base de données locale H2 & uploads de dev
+/data/
+/backend/data/
+/uploads/
+/backend/uploads/
+*.mv.db
+*.trace.db
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+.env
+.env.local
+.env.*.local
+
+# Archives volumineuses
+*.zip
+*.rar
+*.7z

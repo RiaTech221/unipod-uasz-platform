@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: unipod_fil_rouge
+      POSTGRES_USER: unipod
+      POSTGRES_PASSWORD: unipod_secure_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unipod -d unipod_fil_rouge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://postgres:5432/unipod_fil_rouge
+      DATABASE_USERNAME: unipod
+      DATABASE_PASSWORD: unipod_secure_password
+      JWT_SECRET: change-this-production-secret-minimum-256-bits-unipod-uasz-pnud
+      UPLOAD_DIR: /data/uploads
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
+  uploads:
