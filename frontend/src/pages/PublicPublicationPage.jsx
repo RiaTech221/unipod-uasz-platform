@@ -36,6 +36,8 @@ import { useAuth } from '../context/AuthContext';
 import UniPodLogo from '../components/UniPodLogo';
 import {
   ARTICLE_SECTIONS as SECTIONS,
+  NAV_TABS,
+  TAB_HEROES,
   HERO_SLIDES,
   PROJECT_SPECS,
   TESTIMONIALS,
@@ -49,6 +51,7 @@ export default function PublicPublicationPage() {
   const [overview, setOverview] = useState([]);
   const [article, setArticle] = useState(null);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [activePage, setActivePage] = useState('home'); // 'home' | 'projets' | 'cahier' | 'galerie'
   const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [activeSpec, setActiveSpec] = useState('P1');
   const [specTab, setSpecTab] = useState('cotes'); // 'cotes' | 'exercices' | 'pdf'
@@ -69,14 +72,14 @@ export default function PublicPublicationPage() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Auto-rotation douce du Hero carousel
+  // Auto-rotation douce du Hero carousel sur Accueil uniquement
   useEffect(() => {
-    if (projectCode) return;
+    if (projectCode || activePage !== 'home') return;
     const timer = setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 6500);
     return () => clearInterval(timer);
-  }, [projectCode]);
+  }, [projectCode, activePage]);
 
   useEffect(() => {
     setLoading(true);
@@ -100,8 +103,18 @@ export default function PublicPublicationPage() {
     setFailedPhotos((prev) => ({ ...prev, [src]: true }));
   };
 
+  const selectTab = (tabId) => {
+    setActivePage(tabId);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const spec = PROJECT_SPECS[activeSpec];
-  const currentSlide = HERO_SLIDES[slideIdx];
+  const currentSlide =
+    activePage === 'home' ? HERO_SLIDES[slideIdx] : TAB_HEROES[activePage] || HERO_SLIDES[0];
+  const showProjets = activePage === 'home' || activePage === 'projets';
+  const showCahier = activePage === 'home' || activePage === 'cahier';
+  const showGalerie = activePage === 'home' || activePage === 'galerie';
   const avgProgress =
     overview.length > 0
       ? Math.round(overview.reduce((s, p) => s + (p.progressPercent || 0), 0) / overview.length)
@@ -123,27 +136,29 @@ export default function PublicPublicationPage() {
               : 'max-w-full h-16 px-4 sm:px-8 bg-white border-b border-slate-200/80'
           }`}
         >
-          <Link to={user ? '/public' : '/'}>
+          <Link to={user ? '/public' : '/'} onClick={() => selectTab('home')}>
             <UniPodLogo />
           </Link>
 
-          {!scrolled && (
+          {!scrolled && !projectCode && (
             <nav className="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600">
-              <a
-                href="#projets"
-                className="text-teal-700 border-b-2 border-teal-600 py-5 -mb-px"
-              >
-                Projets
-              </a>
-              <a href="#stats" className="hover:text-slate-950 transition">
-                Atelier
-              </a>
-              <a href="#fiches" className="hover:text-slate-950 transition">
-                Cahier technique
-              </a>
-              <a href="#galerie" className="hover:text-slate-950 transition">
-                Galerie
-              </a>
+              {NAV_TABS.map((tab) => {
+                const isActive = activePage === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => selectTab(tab.id)}
+                    className={`py-5 -mb-px transition ${
+                      isActive
+                        ? 'text-teal-700 border-b-2 border-teal-600'
+                        : 'border-b-2 border-transparent hover:text-[#16426B]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </nav>
           )}
 
@@ -186,21 +201,21 @@ export default function PublicPublicationPage() {
         </div>
 
         {/* Dropdown menu quand la pilule flottante est ouverte */}
-        {scrolled && menuOpen && (
+        {scrolled && menuOpen && !projectCode && (
           <div className="max-w-xs mx-auto mt-2 p-2 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl text-slate-800 space-y-1 animate-scale-in">
-            {[
-              { label: 'Projets', href: '#projets' },
-              { label: 'Atelier en chiffres', href: '#stats' },
-              { label: 'Cahier technique', href: '#fiches' },
-            ].map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="block px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-teal-50 hover:text-teal-800 transition"
+            {NAV_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => selectTab(tab.id)}
+                className={`w-full text-left block px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                  activePage === tab.id
+                    ? 'bg-teal-50 text-teal-800'
+                    : 'text-slate-700 hover:bg-slate-50 hover:text-[#16426B]'
+                }`}
               >
-                {link.label}
-              </a>
+                {tab.label}
+              </button>
             ))}
           </div>
         )}
@@ -324,7 +339,7 @@ export default function PublicPublicationPage() {
             {/* Corps principal du Hero */}
             <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-8 pt-12 pb-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               {/* Contenu gauche avec révélation mot-par-mot */}
-              <div key={slideIdx} className="lg:col-span-7 space-y-5">
+              <div key={`${activePage}-${slideIdx}`} className="lg:col-span-7 space-y-5">
                 <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05] flex flex-wrap gap-x-3.5 gap-y-1">
                   {currentSlide.title.map((word, idx) => (
                     <span
@@ -372,59 +387,72 @@ export default function PublicPublicationPage() {
               </div>
             </div>
 
-            {/* Barre utilitaire basse du Hero (Pagination 01 / 03 + Flèches circulaires) */}
+            {/* Barre utilitaire basse du Hero */}
             <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-8 pb-6 pt-4 border-t border-white/10 flex items-center justify-between gap-4">
               <a
-                href="#projets"
-                className="inline-flex items-center gap-3 text-xs font-semibold text-slate-300 hover:text-white group transition"
+                href={currentSlide.ctaHref}
+                className="inline-flex items-center gap-3 text-xs font-semibold text-slate-200 hover:text-white group transition"
               >
                 <span className="w-9 h-9 rounded-full border border-white/25 flex items-center justify-center group-hover:border-teal-400 group-hover:text-teal-400 transition">
                   <ArrowDown className="w-4 h-4" />
                 </span>
-                <span className="hidden sm:inline">Découvrir les prototypes</span>
+                <span className="hidden sm:inline">{currentSlide.ctaLabel}</span>
               </a>
 
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1.5">
-                  {HERO_SLIDES.map((_, idx) => (
+              {activePage === 'home' ? (
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1.5">
+                    {HERO_SLIDES.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setSlideIdx(idx)}
+                        aria-label={`Slide ${idx + 1}`}
+                        className={`h-1 rounded-full transition-all ${
+                          idx === slideIdx ? 'w-8 bg-teal-400' : 'w-3 bg-white/30 hover:bg-white/60'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-xs font-mono font-bold text-slate-200">
+                    0{slideIdx + 1} / 0{HERO_SLIDES.length}
+                  </span>
+                  <div className="flex items-center gap-1.5">
                     <button
-                      key={idx}
-                      onClick={() => setSlideIdx(idx)}
-                      aria-label={`Slide ${idx + 1}`}
-                      className={`h-1 rounded-full transition-all ${
-                        idx === slideIdx ? 'w-8 bg-teal-400' : 'w-3 bg-white/30 hover:bg-white/60'
-                      }`}
-                    />
-                  ))}
+                      onClick={() =>
+                        setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+                      }
+                      className="w-9 h-9 rounded-full border border-white/25 hover:bg-teal-500 hover:border-teal-500 hover:text-slate-950 flex items-center justify-center transition"
+                      aria-label="Précédent"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+                      className="w-9 h-9 rounded-full border border-white/25 hover:bg-teal-500 hover:border-teal-500 hover:text-slate-950 flex items-center justify-center transition"
+                      aria-label="Suivant"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-                <span className="text-xs font-mono font-bold text-slate-300">
-                  0{slideIdx + 1} / 0{HERO_SLIDES.length}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() =>
-                      setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-                    }
-                    className="w-9 h-9 rounded-full border border-white/25 hover:bg-teal-500 hover:border-teal-500 hover:text-slate-950 flex items-center justify-center transition"
-                    aria-label="Précédent"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
-                    className="w-9 h-9 rounded-full border border-white/25 hover:bg-teal-500 hover:border-teal-500 hover:text-slate-950 flex items-center justify-center transition"
-                    aria-label="Suivant"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => selectTab('home')}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-teal-300 transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Retour à l’accueil
+                </button>
+              )}
             </div>
           </section>
 
           {/* ============================================================== */}
           {/* BAND 2 : TWO STACKED 50/50 SPLIT SHOWCASE CARDS (LIGHT)        */}
           {/* ============================================================== */}
+          {showProjets && (
+          <>
           <section id="projets" className="bg-white py-16 sm:py-24">
             <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-12">
               {/* En-tête asymétrique épuré */}
@@ -621,10 +649,13 @@ export default function PublicPublicationPage() {
               </div>
             </div>
           </section>
+          </>
+          )}
 
           {/* ============================================================== */}
           {/* BAND 4 : ASYMMETRIC SPLIT CAHIER TECHNIQUE (LIGHT, 35% / 65%)  */}
           {/* ============================================================== */}
+          {showCahier && (
           <section id="fiches" className="bg-white py-16 sm:py-24">
             <div className="max-w-6xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               {/* Colonne gauche (~35%) */}
@@ -890,10 +921,13 @@ export default function PublicPublicationPage() {
               </div>
             </div>
           </section>
+          )}
 
           {/* ============================================================== */}
           {/* BAND 4B : TÉMOIGNAGES / PAROLE AUX PARTICIPANTS (STYLE ODC)    */}
           {/* ============================================================== */}
+          {showGalerie && (
+          <>
           <section className="bg-white py-16 sm:py-20 border-t border-slate-200/70">
             <div className="max-w-6xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-4 space-y-5">
@@ -1052,6 +1086,8 @@ export default function PublicPublicationPage() {
               )}
             </div>
           </section>
+          </>
+          )}
 
           {/* ============================================================== */}
           {/* BAND 5 : JOIN / NEXT STEP CTA BAND (OCEAN GRADIENT)            */}
@@ -1201,13 +1237,19 @@ export default function PublicPublicationPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <UniPodLogo />
           <div className="flex items-center gap-5 font-semibold text-slate-600">
-            <a href="#projets" className="hover:text-[#0F2537] transition">
-              Projets
-            </a>
-            <a href="#fiches" className="hover:text-[#0F2537] transition">
-              Cahier technique
-            </a>
-            <Link to={user ? '/' : '/login'} className="hover:text-[#0F2537] transition">
+            {NAV_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => selectTab(tab.id)}
+                className={`transition ${
+                  activePage === tab.id ? 'text-teal-700' : 'hover:text-[#16426B]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <Link to={user ? '/' : '/login'} className="hover:text-[#16426B] transition">
               Connexion
             </Link>
           </div>

@@ -8,6 +8,52 @@ export const ARTICLE_SECTIONS = [
   { key: 'referencesText', label: '6. Références' },
 ];
 
+export const NAV_TABS = [
+  { id: 'home', label: 'Accueil' },
+  { id: 'projets', label: 'Projets' },
+  { id: 'cahier', label: 'Cahier technique' },
+  { id: 'galerie', label: 'Galerie' },
+];
+
+export const TAB_HEROES = {
+  projets: {
+    title: ['Nos', 'deux', 'prototypes.'],
+    subtitle:
+      'Smart MED BOX (santé & embarqué) et Smart AGRO Station (arrosage autonome) conçus et modélisés sous Fusion 360.',
+    ctaLabel: 'Explorer les prototypes',
+    ctaHref: '#projets',
+    glassEyebrow: 'PROTOTYPES 2026',
+    glassTitle: 'P1 & P2 · UniPod',
+    accent: 'from-[#16426B]/80 via-[#18517A]/35 to-transparent',
+    mediaType: 'image',
+    mediaSrc: '/photos/hero-1.jpg',
+  },
+  cahier: {
+    title: ['Cotes', 'réelles', '&', 'Exercices.'],
+    subtitle:
+      'Plans de fabrication Fusion 360, cotes en millimètres, livrables attendus et supports officiels PDF consultables en ligne.',
+    ctaLabel: 'Ouvrir le cahier technique',
+    ctaHref: '#fiches',
+    glassEyebrow: 'MODULE CAO',
+    glassTitle: 'Fusion 360 & PDF',
+    accent: 'from-[#16426B]/80 via-[#18517A]/35 to-transparent',
+    mediaType: 'image',
+    mediaSrc: '/photos/hero-3.jpg',
+  },
+  galerie: {
+    title: ['La', 'formation', 'en', 'atelier.'],
+    subtitle:
+      'Immersion en photos et vidéos au cœur de l’atelier UniPod UASZ : séances CAO, découpe laser et tests électroniques.',
+    ctaLabel: 'Voir les photos & vidéos',
+    ctaHref: '#galerie',
+    glassEyebrow: 'GALERIE MÉDIA',
+    glassTitle: '34 Photos · 7 Vidéos',
+    accent: 'from-[#16426B]/80 via-[#18517A]/35 to-transparent',
+    mediaType: 'video',
+    mediaSrc: '/photos/video-5.mp4',
+  },
+};
+
 export const HERO_SLIDES = [
   {
     title: ['UniPod', 'UASZ', 'en', 'action.'],
