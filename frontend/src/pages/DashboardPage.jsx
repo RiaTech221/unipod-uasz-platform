@@ -11,6 +11,7 @@ import {
   Cpu,
   Crown,
   Download,
+  FileText,
   Image as ImageIcon,
   Layers,
   Sprout,
@@ -475,10 +476,10 @@ export default function DashboardPage() {
                             href={att.downloadUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-700"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 transition"
                           >
-                            <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
-                            {att.originalName}
+                            <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                            {att.caption || att.originalName}
                           </a>
                         )
                       )}

@@ -26,6 +26,7 @@ public class ScientificReportService {
     private final DailyReportRepository dailyReportRepository;
     private final BlockerRepository blockerRepository;
     private final AttachmentRepository attachmentRepository;
+    private final AttachmentContentRepository attachmentContentRepository;
     private final ReportService reportService;
     private final StorageService storageService;
 
@@ -37,6 +38,7 @@ public class ScientificReportService {
             DailyReportRepository dailyReportRepository,
             BlockerRepository blockerRepository,
             AttachmentRepository attachmentRepository,
+            AttachmentContentRepository attachmentContentRepository,
             ReportService reportService,
             StorageService storageService) {
         this.scientificReportRepository = scientificReportRepository;
@@ -46,6 +48,7 @@ public class ScientificReportService {
         this.dailyReportRepository = dailyReportRepository;
         this.blockerRepository = blockerRepository;
         this.attachmentRepository = attachmentRepository;
+        this.attachmentContentRepository = attachmentContentRepository;
         this.reportService = reportService;
         this.storageService = storageService;
     }
@@ -168,17 +171,19 @@ public class ScientificReportService {
         ScientificReport sr = scientificReportRepository.findByProjectId(project.getId())
                 .orElseGet(() -> createDefaultReport(project));
 
-        StorageService.StoredFile stored = storageService.store(file, "scientific/" + project.getCode().toLowerCase());
+        StorageService.PreparedFile prepared = storageService.prepareForDatabase(file);
         Attachment att = new Attachment();
         att.setScientificReport(sr);
-        att.setFileName(stored.fileName());
-        att.setOriginalName(stored.originalName());
-        att.setContentType(file.getContentType());
-        att.setFileSize(file.getSize());
-        att.setStoragePath(stored.storagePath());
+        att.setFileName(prepared.fileName());
+        att.setOriginalName(prepared.originalName());
+        att.setContentType(prepared.contentType());
+        att.setFileSize(prepared.fileSize());
+        att.setStoragePath(prepared.storagePath());
         att.setCaption(caption);
 
-        return reportService.toAttachmentDto(attachmentRepository.save(att));
+        Attachment saved = attachmentRepository.save(att);
+        attachmentContentRepository.save(new AttachmentContent(saved.getId(), prepared.bytes()));
+        return reportService.toAttachmentDto(saved);
     }
 
     @Transactional(readOnly = true)

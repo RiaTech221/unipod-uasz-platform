@@ -4,13 +4,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import sn.unipod.filrouge.dto.ParticipantDtos.ParticipantResponse;
+import sn.unipod.filrouge.dto.ReportDtos.AttachmentDto;
+import sn.unipod.filrouge.model.AttachmentContent;
+import sn.unipod.filrouge.model.User;
 import sn.unipod.filrouge.model.enums.Role;
+import sn.unipod.filrouge.repository.AttachmentContentRepository;
 import sn.unipod.filrouge.repository.ExerciseRepository;
 import sn.unipod.filrouge.repository.ProjectRepository;
 import sn.unipod.filrouge.repository.UserRepository;
 import sn.unipod.filrouge.service.ParticipantService;
+import sn.unipod.filrouge.service.ReportService;
+import sn.unipod.filrouge.service.ScientificReportService;
 
 import java.util.List;
 
@@ -31,6 +38,15 @@ class FilRougeApplicationTests {
 
     @Autowired
     private ParticipantService participantService;
+
+    @Autowired
+    private ScientificReportService scientificReportService;
+
+    @Autowired
+    private ReportService reportService;
+
+    @Autowired
+    private AttachmentContentRepository attachmentContentRepository;
 
     @Test
     void seedLoadsProjectsExercisesAnd18Participants() {
@@ -74,5 +90,26 @@ class FilRougeApplicationTests {
         assertThat(unassigned).isZero();
         assertThat(p1Count).isEqualTo(9);
         assertThat(p2Count).isEqualTo(9);
+    }
+
+    @Test
+    void pdfAndImageAttachmentsArePersistedInDatabase() throws Exception {
+        User admin = userRepository.findByEmailIgnoreCase("admin@unipod.sn").orElseThrow();
+        byte[] pdfBytes = "%PDF-1.4 test document".getBytes();
+        MockMultipartFile pdfFile = new MockMultipartFile(
+                "file", "cahier-prototype.pdf", "application/pdf", pdfBytes);
+
+        AttachmentDto uploaded = scientificReportService.attachToScientificReport(
+                "P1", pdfFile, "Cahier technique P1", admin);
+
+        assertThat(uploaded.id()).isNotNull();
+        assertThat(uploaded.contentType()).isEqualTo("application/pdf");
+        assertThat(uploaded.originalName()).isEqualTo("cahier-prototype.pdf");
+
+        AttachmentContent content = attachmentContentRepository.findById(uploaded.id()).orElseThrow();
+        assertThat(content.getData()).isEqualTo(pdfBytes);
+
+        reportService.deleteAttachment(uploaded.id(), admin);
+        assertThat(attachmentContentRepository.findById(uploaded.id())).isEmpty();
     }
 }

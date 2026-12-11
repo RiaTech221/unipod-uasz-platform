@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckSquare,
+  FileText,
   Image as ImageIcon,
   ListPlus,
   Plus,
@@ -605,16 +606,16 @@ export default function DailyReportPage() {
         </div>
       </div>
 
-      {/* Captures Fusion 360 */}
+      {/* Captures Fusion 360 & Documents PDF */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-3.5">
         <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
           <ImageIcon className="w-4 h-4 text-emerald-700" />
-          Captures Fusion 360 & Pièces jointes ({attachments.length})
+          Captures Fusion 360 & Documents PDF ({attachments.length})
         </h2>
 
         {!reportId ? (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl font-medium">
-            Enregistrez d'abord le rapport ci-dessus pour débloquer l'ajout de captures d'écran Fusion 360.
+            Enregistrez d'abord le rapport ci-dessus pour débloquer l'ajout de captures d'écran Fusion 360 ou de fichiers PDF.
           </p>
         ) : (
           <div className="flex flex-col sm:flex-row gap-2">
@@ -622,47 +623,70 @@ export default function DailyReportPage() {
               type="text"
               value={uploadCaption}
               onChange={(e) => setUploadCaption(e.target.value)}
-              placeholder="Légende (ex: Vue de dessus boîtier Smart MED BOX)"
+              placeholder="Légende (ex: Vue de dessus boîtier ou Plan côté PDF)"
               className="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl"
             />
             <label className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#16426B] hover:bg-[#13667A] text-white text-xs font-bold cursor-pointer transition">
               <Upload className="w-3.5 h-3.5" />
-              {uploading ? 'Envoi...' : 'Joindre une capture'}
-              <input type="file" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+              {uploading ? 'Envoi...' : 'Joindre image / PDF'}
+              <input
+                type="file"
+                accept="image/*,application/pdf,.pdf"
+                className="hidden"
+                onChange={handleFileUpload}
+                disabled={uploading}
+              />
             </label>
           </div>
         )}
 
         {attachments.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-            {attachments.map((att) => (
-              <div key={att.id} className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
-                {att.contentType?.startsWith('image/') && (
-                  <img
-                    src={att.downloadUrl}
-                    alt={att.caption || att.originalName}
-                    className="w-full h-36 object-cover bg-white"
-                  />
-                )}
-                <div className="p-2.5 flex items-center justify-between gap-2 text-xs">
-                  <a
-                    href={att.downloadUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="truncate text-unipod-navy font-semibold hover:underline"
-                  >
-                    {att.caption || att.originalName}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteAttachment(att.id)}
-                    className="text-slate-400 hover:text-red-600 shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+            {attachments.map((att) => {
+              const isPdf =
+                att.contentType === 'application/pdf' ||
+                att.originalName?.toLowerCase().endsWith('.pdf');
+              return (
+                <div key={att.id} className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                  {att.contentType?.startsWith('image/') ? (
+                    <img
+                      src={att.downloadUrl}
+                      alt={att.caption || att.originalName}
+                      className="w-full h-36 object-cover bg-white"
+                    />
+                  ) : isPdf ? (
+                    <a
+                      href={att.downloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-full h-36 bg-rose-50/70 hover:bg-rose-50 flex flex-col items-center justify-center gap-1.5 text-rose-700 transition"
+                    >
+                      <FileText className="w-9 h-9" />
+                      <span className="text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100">
+                        Document PDF
+                      </span>
+                    </a>
+                  ) : null}
+                  <div className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                    <a
+                      href={att.downloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="truncate text-unipod-navy font-semibold hover:underline"
+                    >
+                      {att.caption || att.originalName}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAttachment(att.id)}
+                      className="text-slate-400 hover:text-red-600 shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

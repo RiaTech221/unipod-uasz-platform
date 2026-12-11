@@ -311,26 +311,43 @@ export default function PublicPublicationPage() {
             {article.attachments?.length > 0 && (
               <section className="space-y-3 page-break-inside-avoid">
                 <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#081624] border-b border-slate-100 pb-1">
-                  Figures
+                  Figures & Documents PDF
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {article.attachments.map((att, idx) => (
-                    <figure
-                      key={att.id}
-                      className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50"
-                    >
-                      {att.contentType?.startsWith('image/') && (
-                        <img
-                          src={att.downloadUrl}
-                          alt={att.caption || att.originalName}
-                          className="w-full h-52 object-contain bg-white"
-                        />
-                      )}
-                      <figcaption className="p-2.5 text-xs font-medium text-slate-600 text-center">
-                        Figure {idx + 1} : {att.caption || att.originalName}
-                      </figcaption>
-                    </figure>
-                  ))}
+                  {article.attachments.map((att, idx) => {
+                    const isPdf =
+                      att.contentType === 'application/pdf' ||
+                      att.originalName?.toLowerCase().endsWith('.pdf');
+                    return (
+                      <figure
+                        key={att.id}
+                        className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50"
+                      >
+                        {att.contentType?.startsWith('image/') ? (
+                          <img
+                            src={att.downloadUrl}
+                            alt={att.caption || att.originalName}
+                            className="w-full h-52 object-contain bg-white"
+                          />
+                        ) : isPdf ? (
+                          <a
+                            href={att.downloadUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="w-full h-52 bg-rose-50/70 hover:bg-rose-50 flex flex-col items-center justify-center gap-2 text-rose-700 transition"
+                          >
+                            <FileText className="w-12 h-12" />
+                            <span className="text-xs font-bold px-3 py-1 rounded-full bg-rose-100">
+                              Consulter le PDF
+                            </span>
+                          </a>
+                        ) : null}
+                        <figcaption className="p-2.5 text-xs font-medium text-slate-600 text-center">
+                          {isPdf ? `Document ${idx + 1}` : `Figure ${idx + 1}`} : {att.caption || att.originalName}
+                        </figcaption>
+                      </figure>
+                    );
+                  })}
                 </div>
               </section>
             )}

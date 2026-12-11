@@ -25,6 +25,7 @@ public class ReportService {
     private final DailyReportRepository dailyReportRepository;
     private final BlockerRepository blockerRepository;
     private final AttachmentRepository attachmentRepository;
+    private final AttachmentContentRepository attachmentContentRepository;
     private final UserRepository userRepository;
     private final StorageService storageService;
 
@@ -34,6 +35,7 @@ public class ReportService {
             DailyReportRepository dailyReportRepository,
             BlockerRepository blockerRepository,
             AttachmentRepository attachmentRepository,
+            AttachmentContentRepository attachmentContentRepository,
             UserRepository userRepository,
             StorageService storageService) {
         this.projectRepository = projectRepository;
@@ -41,6 +43,7 @@ public class ReportService {
         this.dailyReportRepository = dailyReportRepository;
         this.blockerRepository = blockerRepository;
         this.attachmentRepository = attachmentRepository;
+        this.attachmentContentRepository = attachmentContentRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
     }
@@ -211,17 +214,18 @@ public class ReportService {
             throw new AccessDeniedException("Vous ne pouvez joindre un fichier qu'à votre propre groupe");
         }
 
-        StorageService.StoredFile stored = storageService.store(file, "reports/" + report.getProject().getCode().toLowerCase());
+        StorageService.PreparedFile prepared = storageService.prepareForDatabase(file);
         Attachment att = new Attachment();
         att.setReport(report);
-        att.setFileName(stored.fileName());
-        att.setOriginalName(stored.originalName());
-        att.setContentType(file.getContentType());
-        att.setFileSize(file.getSize());
-        att.setStoragePath(stored.storagePath());
+        att.setFileName(prepared.fileName());
+        att.setOriginalName(prepared.originalName());
+        att.setContentType(prepared.contentType());
+        att.setFileSize(prepared.fileSize());
+        att.setStoragePath(prepared.storagePath());
         att.setCaption(caption);
 
         Attachment saved = attachmentRepository.save(att);
+        attachmentContentRepository.save(new AttachmentContent(saved.getId(), prepared.bytes()));
         return toAttachmentDto(saved);
     }
 
@@ -232,6 +236,7 @@ public class ReportService {
         if (currentUser.getRole() == Role.MEMBRE) {
             throw new AccessDeniedException("Action non autorisée");
         }
+        attachmentContentRepository.deleteById(attachmentId);
         storageService.delete(att.getStoragePath());
         attachmentRepository.delete(att);
     }

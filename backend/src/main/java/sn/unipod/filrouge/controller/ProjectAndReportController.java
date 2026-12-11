@@ -1,7 +1,9 @@
 package sn.unipod.filrouge.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +14,9 @@ import org.springframework.web.multipart.MultipartFile;
 import sn.unipod.filrouge.dto.ProjectDtos.*;
 import sn.unipod.filrouge.dto.ReportDtos.*;
 import sn.unipod.filrouge.model.Attachment;
+import sn.unipod.filrouge.model.AttachmentContent;
 import sn.unipod.filrouge.model.User;
+import sn.unipod.filrouge.repository.AttachmentContentRepository;
 import sn.unipod.filrouge.repository.AttachmentRepository;
 import sn.unipod.filrouge.repository.UserRepository;
 import sn.unipod.filrouge.service.ReportService;
@@ -21,6 +25,8 @@ import sn.unipod.filrouge.service.StorageService;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api")
@@ -29,16 +35,19 @@ public class ProjectAndReportController {
     private final ReportService reportService;
     private final UserRepository userRepository;
     private final AttachmentRepository attachmentRepository;
+    private final AttachmentContentRepository attachmentContentRepository;
     private final StorageService storageService;
 
     public ProjectAndReportController(
             ReportService reportService,
             UserRepository userRepository,
             AttachmentRepository attachmentRepository,
+            AttachmentContentRepository attachmentContentRepository,
             StorageService storageService) {
         this.reportService = reportService;
         this.userRepository = userRepository;
         this.attachmentRepository = attachmentRepository;
+        this.attachmentContentRepository = attachmentContentRepository;
         this.storageService = storageService;
     }
 
@@ -97,15 +106,36 @@ public class ProjectAndReportController {
     public ResponseEntity<Resource> downloadAttachment(@PathVariable Long attachmentId) throws MalformedURLException {
         Attachment att = attachmentRepository.findById(attachmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Pièce jointe introuvable"));
-        Resource res = storageService.loadAsResource(att.getStoragePath());
+
+        Resource res;
+        Long contentLength = att.getFileSize();
+        Optional<AttachmentContent> storedInDb = attachmentContentRepository.findById(attachmentId);
+        if (storedInDb.isPresent()) {
+            byte[] bytes = storedInDb.get().getData();
+            res = new ByteArrayResource(bytes);
+            contentLength = (long) bytes.length;
+        } else if (att.getStoragePath() != null && !att.getStoragePath().startsWith("db://")) {
+            res = storageService.loadAsResource(att.getStoragePath());
+        } else {
+            throw new IllegalArgumentException("Contenu du fichier introuvable");
+        }
+
         MediaType mediaType = att.getContentType() != null
                 ? MediaType.parseMediaType(att.getContentType())
                 : MediaType.APPLICATION_OCTET_STREAM;
+        String safeFileName = (att.getOriginalName() != null ? att.getOriginalName() : "fichier")
+                .replace("\"", "")
+                .replace("\r", "")
+                .replace("\n", "");
 
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
                 .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + att.getOriginalName() + "\"")
-                .body(res);
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + safeFileName + "\"");
+        if (contentLength != null) {
+            builder.contentLength(contentLength);
+        }
+        return builder.body(res);
     }
 
     private User getCurrentUser(UserDetails principal) {

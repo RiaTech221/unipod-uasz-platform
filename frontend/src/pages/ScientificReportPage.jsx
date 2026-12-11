@@ -7,6 +7,7 @@ import {
   Copy,
   Edit3,
   Eye,
+  FileText,
   Globe,
   Printer,
   RefreshCw,
@@ -299,41 +300,68 @@ export default function ScientificReportPage() {
             </div>
           ))}
 
-          {/* Upload d'images */}
+          {/* Upload d'images et PDF */}
           <div className="pt-4 border-t border-slate-200 space-y-3">
             <div className="text-xs font-extrabold text-slate-900">
-              Figures & Captures Fusion 360 ({report?.attachments?.length || 0})
+              Figures, Captures Fusion 360 & Documents PDF ({report?.attachments?.length || 0})
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="Légende de la figure (ex: Figure 1 — Assemblage isométrique final)"
+                placeholder="Légende (ex: Figure 1 — Assemblage isométrique ou Dossier technique PDF)"
                 className="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl"
               />
               <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-unipod-navy hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
-                Ajouter une figure
-                <input type="file" accept="image/*" className="hidden" onChange={handleUploadImage} />
+                Ajouter image / PDF
+                <input
+                  type="file"
+                  accept="image/*,application/pdf,.pdf"
+                  className="hidden"
+                  onChange={handleUploadImage}
+                />
               </label>
             </div>
             {report?.attachments?.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {report.attachments.map((att) => (
-                  <div key={att.id} className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
-                    {att.contentType?.startsWith('image/') && (
-                      <img
-                        src={att.downloadUrl}
-                        alt={att.caption || att.originalName}
-                        className="w-full h-32 object-cover bg-white"
-                      />
-                    )}
-                    <div className="p-2 text-[11px] font-medium text-slate-600 truncate">
-                      {att.caption || att.originalName}
+                {report.attachments.map((att) => {
+                  const isPdf =
+                    att.contentType === 'application/pdf' ||
+                    att.originalName?.toLowerCase().endsWith('.pdf');
+                  return (
+                    <div key={att.id} className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                      {att.contentType?.startsWith('image/') ? (
+                        <img
+                          src={att.downloadUrl}
+                          alt={att.caption || att.originalName}
+                          className="w-full h-32 object-cover bg-white"
+                        />
+                      ) : isPdf ? (
+                        <a
+                          href={att.downloadUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full h-32 bg-rose-50/70 hover:bg-rose-50 flex flex-col items-center justify-center gap-1.5 text-rose-700 transition"
+                        >
+                          <FileText className="w-8 h-8" />
+                          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100">
+                            Document PDF
+                          </span>
+                        </a>
+                      ) : null}
+                      <a
+                        href={att.downloadUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block p-2 text-[11px] font-medium text-slate-700 hover:text-unipod-navy hover:underline truncate"
+                      >
+                        {att.caption || att.originalName}
+                      </a>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -364,26 +392,43 @@ export default function ScientificReportPage() {
           {report?.attachments?.length > 0 && (
             <section className="space-y-3 page-break-inside-avoid">
               <h3 className="text-sm font-extrabold uppercase tracking-wide text-unipod-navy border-b border-slate-200 pb-1">
-                Annexes visuelles — Captures Fusion 360
+                Annexes — Captures Fusion 360 & Documents PDF
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {report.attachments.map((att, idx) => (
-                  <figure
-                    key={att.id}
-                    className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50"
-                  >
-                    {att.contentType?.startsWith('image/') && (
-                      <img
-                        src={att.downloadUrl}
-                        alt={att.caption || att.originalName}
-                        className="w-full h-52 object-contain bg-white"
-                      />
-                    )}
-                    <figcaption className="p-2.5 text-xs font-medium text-slate-600 text-center">
-                      Figure {idx + 1} : {att.caption || att.originalName}
-                    </figcaption>
-                  </figure>
-                ))}
+                {report.attachments.map((att, idx) => {
+                  const isPdf =
+                    att.contentType === 'application/pdf' ||
+                    att.originalName?.toLowerCase().endsWith('.pdf');
+                  return (
+                    <figure
+                      key={att.id}
+                      className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50"
+                    >
+                      {att.contentType?.startsWith('image/') ? (
+                        <img
+                          src={att.downloadUrl}
+                          alt={att.caption || att.originalName}
+                          className="w-full h-52 object-contain bg-white"
+                        />
+                      ) : isPdf ? (
+                        <a
+                          href={att.downloadUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full h-52 bg-rose-50/70 hover:bg-rose-50 flex flex-col items-center justify-center gap-2 text-rose-700 transition"
+                        >
+                          <FileText className="w-12 h-12" />
+                          <span className="text-xs font-bold px-3 py-1 rounded-full bg-rose-100">
+                            Ouvrir le document PDF
+                          </span>
+                        </a>
+                      ) : null}
+                      <figcaption className="p-2.5 text-xs font-medium text-slate-600 text-center">
+                        {isPdf ? `Document ${idx + 1}` : `Figure ${idx + 1}`} : {att.caption || att.originalName}
+                      </figcaption>
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           )}
