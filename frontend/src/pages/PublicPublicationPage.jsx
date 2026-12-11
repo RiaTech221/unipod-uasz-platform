@@ -45,10 +45,35 @@ import {
   GALLERY_VIDEOS,
 } from '../data/showcaseData';
 
+const DEFAULT_OVERVIEW = [
+  {
+    projectId: 1,
+    projectCode: 'P1',
+    projectTitle: 'Smart MED BOX',
+    projectDescription:
+      'Boîtier électronique de rappel de médicaments : ESP32, RTC DS3231, écran LCD, LED/buzzer et 4 compartiments Matin/Midi/Soir/Nuit modélisés sous Fusion 360.',
+    progressPercent: 0,
+    memberCount: 7,
+    reportsCount: 0,
+    chiefName: null,
+  },
+  {
+    projectId: 2,
+    projectCode: 'P2',
+    projectTitle: 'Smart AGRO Station',
+    projectDescription:
+      'Station d’arrosage autonome : support bois en L, bac de culture découpe laser 5 mm, pompe 12 V, capteur d’humidité du sol et boîtier électronique étanche.',
+    progressPercent: 0,
+    memberCount: 8,
+    reportsCount: 0,
+    chiefName: null,
+  },
+];
+
 export default function PublicPublicationPage() {
   const { projectCode } = useParams();
   const { user } = useAuth();
-  const [overview, setOverview] = useState([]);
+  const [overview, setOverview] = useState(DEFAULT_OVERVIEW);
   const [article, setArticle] = useState(null);
   const [slideIdx, setSlideIdx] = useState(0);
   const [activePage, setActivePage] = useState('home'); // 'home' | 'projets' | 'cahier' | 'galerie'
@@ -62,7 +87,7 @@ export default function PublicPublicationPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [failedPhotos, setFailedPhotos] = useState({});
   const [lightboxIdx, setLightboxIdx] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(projectCode));
   const [error, setError] = useState('');
 
   // Morphing header au scroll
@@ -82,20 +107,25 @@ export default function PublicPublicationPage() {
   }, [projectCode, activePage]);
 
   useEffect(() => {
-    setLoading(true);
     setError('');
     if (projectCode) {
+      setLoading(true);
       api
         .getPublicProject(projectCode)
         .then(setArticle)
         .catch((e) => setError(e.message))
         .finally(() => setLoading(false));
     } else {
+      setLoading(false);
+      // Hydratation silencieuse depuis l'API sans bloquer l'affichage immédiat de la vitrine
       api
         .getPublicOverview()
-        .then(setOverview)
-        .catch((e) => setError(e.message))
-        .finally(() => setLoading(false));
+        .then((data) => {
+          if (Array.isArray(data) && data.length > 0) setOverview(data);
+        })
+        .catch(() => {
+          // On conserve DEFAULT_OVERVIEW pendant le réveil éventuel du backend
+        });
     }
   }, [projectCode]);
 
