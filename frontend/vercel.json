@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/attachments/(.*)",
+      "destination": "https://unipod-uasz-platform.onrender.com/api/attachments/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
