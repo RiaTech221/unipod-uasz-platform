@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface ExerciseRepository extends JpaRepository<Exercise, Long> {
     List<Exercise> findByProjectIdOrderByOrderIndexAsc(Long projectId);
+    boolean existsByProjectIdAndCode(Long projectId, String code);
 }

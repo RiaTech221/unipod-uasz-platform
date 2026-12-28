@@ -61,6 +61,32 @@ const SUGGESTED_TASKS = {
       'Modélisation support pompe, clip tuyau et guide capteur',
       'Assemblage complet et contrôle final Fusion 360',
     ],
+    EX6: [
+      'Impression 3D du boîtier électronique',
+      'Découpe laser du couvercle (gravure UniPod UASZ) et du bac de culture',
+      'Montage mécanique complet de la station',
+    ],
+    EX7: [
+      'Soudure des composants et connexions (LED, buzzer, potentiomètre, alim)',
+      'Branchement des capteurs (DHT22 D5, sol A2, eau 36/27, pot. 34)',
+      'Branchement des 2 relais pompes (26 et 25), LCD I2C (21/22), LED et buzzer',
+      'Intégration propre et tests électriques dans le boîtier',
+    ],
+    EX8: [
+      'Programmation lecture capteurs et logique d’arrosage/remplissage sur ESP32',
+      'Mise en place des sécurités (réserve 15 %, durée max 60 s, repos 5 min)',
+      'Affichage écran LCD, voyant vert, alarme buzzer et envoi Wi-Fi/MQTT',
+    ],
+    EX9: [
+      'Création de l’application web temps réel reliée en MQTT (téléphone et PC)',
+      'Affichage en direct du LCD, LED, buzzer, seuil et boutons de commande',
+      'Déploiement public en ligne sur Vercel (smart-agro-station.vercel.app)',
+    ],
+    EX10: [
+      'Essais de validation (arrosage 0–2 s, arrêt 60 s, blocage < 15 %, remplissage 90 %)',
+      'Réalisation du poster scientifique et du dossier technique',
+      'Préparation du pitch et de la démonstration sur stand',
+    ],
   },
 };
 
@@ -355,7 +381,7 @@ export default function DailyReportPage() {
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1.5">
-            Exercice en cours (Plan séquentiel Fusion 360)
+            Exercice / Étape en cours
           </label>
           <select
             value={exerciseId}

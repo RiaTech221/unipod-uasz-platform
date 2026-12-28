@@ -40,6 +40,7 @@ public class DataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (projectRepository.count() > 0) {
+            ensureAdditionalExercises();
             return;
         }
 
@@ -128,6 +129,39 @@ public class DataSeeder implements CommandLineRunner {
         seedParticipant("Anta", "Dieye", "77 515 21 00", null, null);
         seedParticipant("Aminata", "Diop", "78 137 66 91", null, null);
         seedParticipant("Ibrahima", "Sylla", "77 518 63 53", null, null);
+
+        ensureAdditionalExercises();
+    }
+
+    private void ensureAdditionalExercises() {
+        projectRepository.findByCodeIgnoreCase("P2").ifPresent(p2 -> {
+            addExerciseIfMissing(p2, 6, "EX6",
+                    "Fabrication : impression 3D du boîtier et découpe laser",
+                    "Imprimer le boîtier électronique en 3D, découper le couvercle de façade et le bac de culture au laser, puis assembler la structure physique.",
+                    "Boîtier imprimé en 3D, couvercle découpé au laser et station assemblée");
+            addExerciseIfMissing(p2, 7, "EX7",
+                    "Soudure, câblage et intégration électronique dans le boîtier",
+                    "Souder les connexions (LED verte, buzzer, potentiomètre, alimentations) et câbler l'ESP32 FireBeetle, le DHT22 (D5), la sonde sol (A2), le capteur eau (36/27), le potentiomètre (34), les 2 relais (26 et 25) et le LCD I2C (21/22).",
+                    "Boîtier électronique soudé, câblé et testé électriquement");
+            addExerciseIfMissing(p2, 8, "EX8",
+                    "Programmation ESP32, logique d'arrosage et communication MQTT",
+                    "Programmer l'ESP32 (mesure toutes les 2 s, arrosage auto selon le seuil du potentiomètre, réserve mini 15 %, durée limite 60 s + repos 5 min, remplissage auto à 90 %, LCD, alertes LED/buzzer et Wi-Fi/MQTT).",
+                    "Programme Arduino complet et validé téléversé sur la FireBeetle 2 ESP32-E");
+            addExerciseIfMissing(p2, 9, "EX9",
+                    "Développement et déploiement de l'application web de pilotage à distance",
+                    "Concevoir et mettre en ligne l'application web temps réel reliée à l'ESP32 en Wi-Fi/MQTT pour afficher les mesures et piloter l'arrosage depuis téléphone ou PC.",
+                    "Application web en ligne (smart-agro-station.vercel.app) synchronisée en direct");
+            addExerciseIfMissing(p2, 10, "EX10",
+                    "Essais finaux, validation, poster scientifique et restitution",
+                    "Réaliser les essais de validation (arrosage 0–2 s sur sol sec, arrêt 60–62 s + repos 5 min, blocage sous 15 % + alarme, remplissage à 90 %), finaliser le poster scientifique et préparer la démonstration.",
+                    "Prototype validé, poster scientifique imprimé et pitch prêt");
+        });
+    }
+
+    private void addExerciseIfMissing(Project project, int orderIndex, String code, String title, String objective, String deliverable) {
+        if (!exerciseRepository.existsByProjectIdAndCode(project.getId(), code)) {
+            exerciseRepository.save(new Exercise(project, orderIndex, code, title, objective, deliverable));
+        }
     }
 
     private void seedParticipant(String firstName, String lastName, String phone, String email, Project project) {
