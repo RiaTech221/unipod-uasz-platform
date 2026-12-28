@@ -103,12 +103,20 @@ public class ReportService {
         Project project = projectRepository.findById(req.projectId())
                 .orElseThrow(() -> new IllegalArgumentException("Projet introuvable"));
 
-        DailyReport report = (req.exerciseId() != null
-                ? dailyReportRepository.findByProjectIdAndReportDateAndExerciseId(
-                        project.getId(), req.reportDate(), req.exerciseId())
-                : dailyReportRepository.findByProjectIdAndReportDateAndExerciseIsNull(
-                        project.getId(), req.reportDate()))
-                .orElseGet(DailyReport::new);
+        DailyReport report = null;
+        if (req.reportId() != null) {
+            report = dailyReportRepository.findById(req.reportId())
+                    .filter(r -> r.getProject().getId().equals(project.getId()))
+                    .orElse(null);
+        }
+        if (report == null) {
+            report = (req.exerciseId() != null
+                    ? dailyReportRepository.findByProjectIdAndReportDateAndExerciseId(
+                            project.getId(), req.reportDate(), req.exerciseId())
+                    : dailyReportRepository.findByProjectIdAndReportDateAndExerciseIsNull(
+                            project.getId(), req.reportDate()))
+                    .orElseGet(DailyReport::new);
+        }
 
         report.setProject(project);
         if (report.getId() == null) {

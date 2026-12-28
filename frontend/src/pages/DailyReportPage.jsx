@@ -131,15 +131,16 @@ export default function DailyReportPage() {
   const currentProject = projects.find((p) => String(p.id) === String(selectedProjectId));
   const groupMembers = participants.filter((p) => String(p.projectId) === String(selectedProjectId));
 
-  const applyReportForSelection = (reportsList, dateStr, exId, members, projectObj) => {
-    const existing = reportsList.find(
-      (r) =>
-        r.reportDate === dateStr &&
-        String(r.exerciseId ?? '') === String(exId ?? '')
-    );
+  const formatDateFr = (iso) => {
+    if (!iso || iso.length < 10) return '';
+    const [y, m, d] = iso.slice(0, 10).split('-');
+    return `${d}/${m}/${y}`;
+  };
 
+  const populateFromReport = (existing, members, projectObj) => {
     if (existing) {
       setReportId(existing.id);
+      if (existing.reportDate) setReportDate(existing.reportDate);
       setProgressPercent(existing.progressPercent || 0);
       setTasks(existing.tasks.map((t) => ({ label: t.label, completed: t.completed })));
       setNextSteps(existing.nextSteps || '');
@@ -180,6 +181,21 @@ export default function DailyReportPage() {
     }
   };
 
+  const findReportForExercise = (reportsList, preferredDate, exId) => {
+    // 1. D'abord sur la date actuellement sélectionnée
+    const exact = reportsList.find(
+      (r) =>
+        r.reportDate === preferredDate &&
+        String(r.exerciseId ?? '') === String(exId ?? '')
+    );
+    if (exact) return exact;
+    // 2. Sinon, le dernier rapport enregistré pour cet exercice (quelle que soit la date)
+    if (exId) {
+      return reportsList.find((r) => String(r.exerciseId ?? '') === String(exId));
+    }
+    return null;
+  };
+
   useEffect(() => {
     if (!selectedProjectId) return;
     api
@@ -197,14 +213,31 @@ export default function DailyReportPage() {
         if (defaultExId !== exerciseId) {
           setExerciseId(defaultExId);
         }
-        applyReportForSelection(reports, reportDate, defaultExId, groupMembers, currentProject);
+        const match = findReportForExercise(reports, reportDate, defaultExId);
+        populateFromReport(match, groupMembers, currentProject);
       })
       .catch((e) => toast(e.message, 'error'));
-  }, [selectedProjectId, reportDate, participants]);
+  }, [selectedProjectId, participants]);
 
   const handleExerciseChange = (nextExId) => {
     setExerciseId(nextExId);
-    applyReportForSelection(projectReports, reportDate, nextExId, groupMembers, currentProject);
+    const match = findReportForExercise(projectReports, reportDate, nextExId);
+    populateFromReport(match, groupMembers, currentProject);
+  };
+
+  const handleDateChange = (nextDate) => {
+    setReportDate(nextDate);
+    // Si un rapport est déjà chargé, on modifie simplement sa date (sans effacer le formulaire !)
+    if (reportId) return;
+    // Sinon (nouveau rapport non encore enregistré), on vérifie si un rapport existe déjà à cette date
+    const exact = projectReports.find(
+      (r) =>
+        r.reportDate === nextDate &&
+        String(r.exerciseId ?? '') === String(exerciseId ?? '')
+    );
+    if (exact) {
+      populateFromReport(exact, groupMembers, currentProject);
+    }
   };
 
   const addTask = (labelText = null) => {
@@ -252,6 +285,7 @@ export default function DailyReportPage() {
     setSaving(true);
     try {
       const saved = await api.saveDailyReport({
+        reportId: reportId || null,
         projectId: Number(selectedProjectId),
         exerciseId: exerciseId ? Number(exerciseId) : null,
         reportDate,
@@ -371,9 +405,14 @@ export default function DailyReportPage() {
             type="date"
             required
             value={reportDate}
-            onChange={(e) => setReportDate(e.target.value)}
+            onChange={(e) => handleDateChange(e.target.value)}
             className="w-full px-3.5 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
+          {reportId && (
+            <p className="mt-1 text-[11px] text-slate-500">
+              Vous pouvez modifier cette date puis cliquer sur <strong>Enregistrer</strong> pour la mettre à jour.
+            </p>
+          )}
         </div>
       </div>
 
@@ -390,12 +429,13 @@ export default function DailyReportPage() {
           >
             <option value="">-- Sélectionner un exercice --</option>
             {currentProject?.exercises?.map((ex) => {
-              const isSaved = projectReports.some(
-                (r) => r.reportDate === reportDate && String(r.exerciseId ?? '') === String(ex.id)
+              const savedForEx = projectReports.find(
+                (r) => String(r.exerciseId ?? '') === String(ex.id)
               );
               return (
                 <option key={ex.id} value={ex.id}>
-                  {ex.code} — {ex.title} {isSaved ? '✓' : ''}
+                  {ex.code} — {ex.title}{' '}
+                  {savedForEx ? `✓ (${formatDateFr(savedForEx.reportDate)})` : ''}
                 </option>
               );
             })}

@@ -48,6 +48,7 @@ public class ReportDtos {
     ) {}
 
     public record DailyReportRequest(
+            Long reportId,
             @NotNull Long projectId,
             Long exerciseId,
             @NotNull LocalDate reportDate,
