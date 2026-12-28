@@ -78,7 +78,7 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public List<DailyReportResponse> listReportsByProject(Long projectId) {
-        return dailyReportRepository.findByProjectIdOrderByReportDateDesc(projectId).stream()
+        return dailyReportRepository.findByProjectIdOrderByReportDateDescUpdatedAtDesc(projectId).stream()
                 .map(this::toReportResponse)
                 .toList();
     }
@@ -103,8 +103,11 @@ public class ReportService {
         Project project = projectRepository.findById(req.projectId())
                 .orElseThrow(() -> new IllegalArgumentException("Projet introuvable"));
 
-        DailyReport report = dailyReportRepository
-                .findByProjectIdAndReportDate(project.getId(), req.reportDate())
+        DailyReport report = (req.exerciseId() != null
+                ? dailyReportRepository.findByProjectIdAndReportDateAndExerciseId(
+                        project.getId(), req.reportDate(), req.exerciseId())
+                : dailyReportRepository.findByProjectIdAndReportDateAndExerciseIsNull(
+                        project.getId(), req.reportDate()))
                 .orElseGet(DailyReport::new);
 
         report.setProject(project);
@@ -168,8 +171,8 @@ public class ReportService {
 
         DailyReport saved = dailyReportRepository.save(report);
 
-        // Mettre à jour l'avancement du projet avec le dernier rapport
-        dailyReportRepository.findByProjectIdOrderByReportDateDesc(project.getId())
+        // Mettre à jour l'avancement du projet avec le dernier rapport modifié
+        dailyReportRepository.findByProjectIdOrderByReportDateDescUpdatedAtDesc(project.getId())
                 .stream()
                 .findFirst()
                 .ifPresent(latest -> {

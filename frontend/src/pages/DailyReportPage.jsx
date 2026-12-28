@@ -73,6 +73,7 @@ export default function DailyReportPage() {
   const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const [reportId, setReportId] = useState(null);
+  const [projectReports, setProjectReports] = useState([]);
   const [exerciseId, setExerciseId] = useState('');
   const [progressPercent, setProgressPercent] = useState(0);
   const [tasks, setTasks] = useState([]);
@@ -104,59 +105,81 @@ export default function DailyReportPage() {
   const currentProject = projects.find((p) => String(p.id) === String(selectedProjectId));
   const groupMembers = participants.filter((p) => String(p.projectId) === String(selectedProjectId));
 
+  const applyReportForSelection = (reportsList, dateStr, exId, members, projectObj) => {
+    const existing = reportsList.find(
+      (r) =>
+        r.reportDate === dateStr &&
+        String(r.exerciseId ?? '') === String(exId ?? '')
+    );
+
+    if (existing) {
+      setReportId(existing.id);
+      setProgressPercent(existing.progressPercent || 0);
+      setTasks(existing.tasks.map((t) => ({ label: t.label, completed: t.completed })));
+      setNextSteps(existing.nextSteps || '');
+      setNotes(existing.notes || '');
+      setBlockers(
+        existing.blockers.map((b) => ({
+          id: b.id,
+          description: b.description,
+          severity: b.severity,
+          status: b.status,
+        }))
+      );
+      setAttachments(existing.attachments || []);
+
+      const attMap = new Map(existing.attendances.map((a) => [a.userId, a.present]));
+      setAttendances(
+        members.map((m) => ({
+          userId: m.id,
+          fullName: `${m.lastName.toUpperCase()} ${m.firstName}`,
+          present: attMap.has(m.id) ? attMap.get(m.id) : true,
+        }))
+      );
+    } else {
+      setReportId(null);
+      setProgressPercent(projectObj?.progressPercent || 0);
+      setTasks([]);
+      setNextSteps('');
+      setNotes('');
+      setBlockers([]);
+      setAttachments([]);
+      setAttendances(
+        members.map((m) => ({
+          userId: m.id,
+          fullName: `${m.lastName.toUpperCase()} ${m.firstName}`,
+          present: true,
+        }))
+      );
+    }
+  };
+
   useEffect(() => {
     if (!selectedProjectId) return;
     api
       .getProjectReports(selectedProjectId)
       .then((reports) => {
-        const existing = reports.find((r) => r.reportDate === reportDate);
-        if (existing) {
-          setReportId(existing.id);
-          setExerciseId(existing.exerciseId ? String(existing.exerciseId) : '');
-          setProgressPercent(existing.progressPercent || 0);
-          setTasks(existing.tasks.map((t) => ({ label: t.label, completed: t.completed })));
-          setNextSteps(existing.nextSteps || '');
-          setNotes(existing.notes || '');
-          setBlockers(
-            existing.blockers.map((b) => ({
-              id: b.id,
-              description: b.description,
-              severity: b.severity,
-              status: b.status,
-            }))
-          );
-          setAttachments(existing.attachments || []);
+        setProjectReports(reports);
+        const defaultExId =
+          exerciseId &&
+          currentProject?.exercises?.some((ex) => String(ex.id) === String(exerciseId))
+            ? exerciseId
+            : currentProject?.exercises?.[0]?.id
+            ? String(currentProject.exercises[0].id)
+            : '';
 
-          const attMap = new Map(existing.attendances.map((a) => [a.userId, a.present]));
-          setAttendances(
-            groupMembers.map((m) => ({
-              userId: m.id,
-              fullName: `${m.lastName.toUpperCase()} ${m.firstName}`,
-              present: attMap.has(m.id) ? attMap.get(m.id) : true,
-            }))
-          );
-        } else {
-          setReportId(null);
-          setExerciseId(
-            currentProject?.exercises?.[0]?.id ? String(currentProject.exercises[0].id) : ''
-          );
-          setProgressPercent(currentProject?.progressPercent || 0);
-          setTasks([]);
-          setNextSteps('');
-          setNotes('');
-          setBlockers([]);
-          setAttachments([]);
-          setAttendances(
-            groupMembers.map((m) => ({
-              userId: m.id,
-              fullName: `${m.lastName.toUpperCase()} ${m.firstName}`,
-              present: true,
-            }))
-          );
+        if (defaultExId !== exerciseId) {
+          setExerciseId(defaultExId);
         }
+        applyReportForSelection(reports, reportDate, defaultExId, groupMembers, currentProject);
       })
       .catch((e) => toast(e.message, 'error'));
   }, [selectedProjectId, reportDate, participants]);
+
+  const handleExerciseChange = (nextExId) => {
+    setExerciseId(nextExId);
+    applyReportForSelection(projectReports, reportDate, nextExId, groupMembers, currentProject);
+  };
 
   const addTask = (labelText = null) => {
     const val = (labelText ?? newTaskLabel).trim();
@@ -215,6 +238,15 @@ export default function DailyReportPage() {
       });
       setReportId(saved.id);
       setAttachments(saved.attachments || []);
+      setProjectReports((prev) => {
+        const idx = prev.findIndex((r) => r.id === saved.id);
+        if (idx >= 0) {
+          const copy = [...prev];
+          copy[idx] = saved;
+          return copy;
+        }
+        return [saved, ...prev];
+      });
       toast('Rapport quotidien enregistré avec succès !');
     } catch (err) {
       toast(err.message, 'error');
@@ -233,7 +265,11 @@ export default function DailyReportPage() {
     setUploading(true);
     try {
       const att = await api.uploadReportAttachment(reportId, file, uploadCaption);
-      setAttachments([...attachments, att]);
+      const nextAtts = [...attachments, att];
+      setAttachments(nextAtts);
+      setProjectReports((prev) =>
+        prev.map((r) => (r.id === reportId ? { ...r, attachments: nextAtts } : r))
+      );
       setUploadCaption('');
       toast('Capture ajoutée au rapport !');
     } catch (err) {
@@ -247,7 +283,11 @@ export default function DailyReportPage() {
   const handleDeleteAttachment = async (attId) => {
     try {
       await api.deleteAttachment(attId);
-      setAttachments(attachments.filter((a) => a.id !== attId));
+      const nextAtts = attachments.filter((a) => a.id !== attId);
+      setAttachments(nextAtts);
+      setProjectReports((prev) =>
+        prev.map((r) => (r.id === reportId ? { ...r, attachments: nextAtts } : r))
+      );
       toast('Pièce jointe supprimée');
     } catch (err) {
       toast(err.message, 'error');
@@ -319,15 +359,20 @@ export default function DailyReportPage() {
           </label>
           <select
             value={exerciseId}
-            onChange={(e) => setExerciseId(e.target.value)}
+            onChange={(e) => handleExerciseChange(e.target.value)}
             className="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="">-- Sélectionner un exercice --</option>
-            {currentProject?.exercises?.map((ex) => (
-              <option key={ex.id} value={ex.id}>
-                {ex.code} — {ex.title}
-              </option>
-            ))}
+            {currentProject?.exercises?.map((ex) => {
+              const isSaved = projectReports.some(
+                (r) => r.reportDate === reportDate && String(r.exerciseId ?? '') === String(ex.id)
+              );
+              return (
+                <option key={ex.id} value={ex.id}>
+                  {ex.code} — {ex.title} {isSaved ? '✓' : ''}
+                </option>
+              );
+            })}
           </select>
           {selectedExercise && (
             <div className="mt-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-slate-700 space-y-1">

@@ -9,7 +9,10 @@ import java.util.List;
 @Entity
 @Table(
     name = "daily_reports",
-    uniqueConstraints = @UniqueConstraint(columnNames = {"project_id", "report_date"})
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_daily_reports_project_date_exercise",
+        columnNames = {"project_id", "report_date", "exercise_id"}
+    )
 )
 public class DailyReport {
 

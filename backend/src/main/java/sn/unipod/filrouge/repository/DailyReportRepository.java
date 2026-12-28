@@ -9,6 +9,9 @@ import java.util.Optional;
 
 public interface DailyReportRepository extends JpaRepository<DailyReport, Long> {
     List<DailyReport> findByProjectIdOrderByReportDateDesc(Long projectId);
+    List<DailyReport> findByProjectIdOrderByReportDateDescUpdatedAtDesc(Long projectId);
     List<DailyReport> findAllByOrderByReportDateDescCreatedAtDesc();
     Optional<DailyReport> findByProjectIdAndReportDate(Long projectId, LocalDate reportDate);
+    Optional<DailyReport> findByProjectIdAndReportDateAndExerciseId(Long projectId, LocalDate reportDate, Long exerciseId);
+    Optional<DailyReport> findByProjectIdAndReportDateAndExerciseIsNull(Long projectId, LocalDate reportDate);
 }
