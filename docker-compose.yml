@@ -1,31 +1,36 @@
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: unipod_fil_rouge
-      POSTGRES_USER: unipod
-      POSTGRES_PASSWORD: unipod_secure_password
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-unipod_uasz}
+      MYSQL_USER: ${MYSQL_USER:-unipod}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-unipod_secure_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secure_password}
+    ports:
+      - "3306:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U unipod -d unipod_fil_rouge"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secure_password}"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 15
 
   backend:
     build: ./backend
+    restart: unless-stopped
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DATABASE_URL: jdbc:postgresql://postgres:5432/unipod_fil_rouge
-      DATABASE_USERNAME: unipod
-      DATABASE_PASSWORD: unipod_secure_password
-      JWT_SECRET: change-this-production-secret-minimum-256-bits-unipod-uasz-pnud
+      DATABASE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-unipod_uasz}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      DATABASE_USERNAME: ${MYSQL_USER:-unipod}
+      DATABASE_PASSWORD: ${MYSQL_PASSWORD:-unipod_secure_password}
+      JWT_SECRET: ${JWT_SECRET:-change-this-production-secret-minimum-256-bits-unipod-uasz-pnud}
       UPLOAD_DIR: /data/uploads
-      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173,http://localhost
     volumes:
       - uploads:/data/uploads
     ports:
@@ -33,11 +38,12 @@ services:
 
   frontend:
     build: ./frontend
+    restart: unless-stopped
     depends_on:
       - backend
     ports:
       - "3000:80"
 
 volumes:
-  pgdata:
+  mysql_data:
   uploads:

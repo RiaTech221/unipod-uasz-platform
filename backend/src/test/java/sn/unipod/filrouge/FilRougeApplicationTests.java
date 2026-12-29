@@ -24,6 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class FilRougeApplicationTests {
 
@@ -51,7 +52,7 @@ class FilRougeApplicationTests {
     @Test
     void seedLoadsProjectsExercisesAnd18Participants() {
         assertThat(projectRepository.count()).isEqualTo(2);
-        assertThat(exerciseRepository.count()).isEqualTo(10);
+        assertThat(exerciseRepository.count()).isEqualTo(15);
 
         List<ParticipantResponse> participants = participantService.listParticipants();
         assertThat(participants).hasSize(18);

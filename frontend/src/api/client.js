@@ -64,6 +64,39 @@ export const api = {
   // Dashboard & Projects
   getDashboard: () => request('/dashboard'),
   getProjects: () => request('/projects'),
+  getProjectByCode: (code) => request(`/projects/${code}`),
+  createProject: (payload) =>
+    request('/projects', { method: 'POST', body: JSON.stringify(payload) }),
+  updateProject: (code, payload) =>
+    request(`/projects/${code}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  toggleProjectActive: (code, active) =>
+    request(`/projects/${code}/active?active=${active}`, { method: 'PATCH' }),
+  addExercise: (code, payload) =>
+    request(`/projects/${code}/exercises`, { method: 'POST', body: JSON.stringify(payload) }),
+  updateExercise: (code, exerciseId, payload) =>
+    request(`/projects/${code}/exercises/${exerciseId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteExercise: (code, exerciseId) =>
+    request(`/projects/${code}/exercises/${exerciseId}`, { method: 'DELETE' }),
+  uploadProjectMedia: (code, kind, file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request(`/projects/${code}/media?kind=${encodeURIComponent(kind)}`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  // Announcements
+  getAnnouncements: () => request('/announcements'),
+  createAnnouncement: (payload) =>
+    request('/announcements', { method: 'POST', body: JSON.stringify(payload) }),
+  updateAnnouncement: (id, payload) =>
+    request(`/announcements/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteAnnouncement: (id) =>
+    request(`/announcements/${id}`, { method: 'DELETE' }),
 
   // Participants
   getParticipants: () => request('/participants'),
@@ -127,5 +160,7 @@ export const api = {
   // Public
   getPublicProjects: () => request('/public/projects'),
   getPublicOverview: () => request('/public/overview'),
+  getPublicCatalog: () => request('/public/catalog'),
   getPublicProject: (projectCode) => request(`/public/projects/${projectCode}`),
+  getPublicAnnouncements: () => request('/public/announcements'),
 };

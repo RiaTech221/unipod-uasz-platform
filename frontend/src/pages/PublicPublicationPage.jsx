@@ -31,7 +31,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, resolveApiUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import UniPodLogo from '../components/UniPodLogo';
 import {
@@ -139,7 +139,50 @@ export default function PublicPublicationPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const spec = PROJECT_SPECS[activeSpec];
+  const buildSpecFromItem = (item, idx = 0) => {
+    const fallback = PROJECT_SPECS[item.projectCode] || PROJECT_SPECS.P1;
+    const rawPhoto = item.photoUrl || fallback.photo;
+    const rawPdf = item.pdf || fallback.pdf;
+    return {
+      code: item.projectCode,
+      num: String(item.displayOrder ?? idx + 1).padStart(2, '0'),
+      category: item.category || fallback.category,
+      badge: item.badge || fallback.badge,
+      name: item.projectTitle || fallback.name,
+      photo: rawPhoto ? resolveApiUrl(rawPhoto) : fallback.photo,
+      pdf: rawPdf
+        ? {
+            ...rawPdf,
+            url: resolveApiUrl(rawPdf.url),
+          }
+        : fallback.pdf,
+      tags: item.tags && item.tags.length > 0 ? item.tags : fallback.tags,
+      architecture:
+        item.architecture && item.architecture.length > 0
+          ? item.architecture
+          : fallback.architecture,
+      highlights:
+        item.highlights && item.highlights.length > 0 ? item.highlights : fallback.highlights,
+      controls: item.controls && item.controls.length > 0 ? item.controls : fallback.controls,
+      exercises:
+        item.exercises && item.exercises.length > 0
+          ? item.exercises.map((ex) => ({
+              code: ex.code,
+              title: ex.title,
+              detail: ex.objective || '',
+              deliverable: ex.deliverable || '',
+            }))
+          : fallback.exercises,
+    };
+  };
+
+  const dynamicSpecs = overview.map((item, idx) => buildSpecFromItem(item, idx));
+  const activeSpecIdx = Math.max(
+    0,
+    dynamicSpecs.findIndex((s) => s.code === activeSpec)
+  );
+  const spec = dynamicSpecs[activeSpecIdx] || PROJECT_SPECS.P1;
+  const totalExercisesCount = dynamicSpecs.reduce((sum, s) => sum + (s.exercises?.length || 0), 0);
   const currentSlide =
     activePage === 'home' ? HERO_SLIDES[slideIdx] : TAB_HEROES[activePage] || HERO_SLIDES[0];
   const showProjets = activePage === 'home' || activePage === 'projets';
@@ -523,9 +566,9 @@ export default function PublicPublicationPage() {
               {/* Cartes Split 50/50 empilées (Style Pathway 01 & 02) */}
               <div className="space-y-8">
                 {overview.map((item, idx) => {
-                  const isP1 = item.projectCode === 'P1';
-                  const sp = PROJECT_SPECS[item.projectCode] || PROJECT_SPECS.P1;
-                  const hasPhoto = !failedPhotos[sp.photo];
+                  const isP1 = idx % 2 === 0;
+                  const sp = dynamicSpecs[idx] || buildSpecFromItem(item, idx);
+                  const hasPhoto = sp.photo && !failedPhotos[sp.photo];
 
                   return (
                     <div
@@ -674,9 +717,9 @@ export default function PublicPublicationPage() {
 
               <div className="rounded-2xl border border-slate-200 bg-white shadow-sm grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 overflow-hidden">
                 {[
-                  { icon: Cpu, value: '02', label: 'Prototypes actifs' },
+                  { icon: Cpu, value: String(overview.length).padStart(2, '0'), label: 'Prototypes actifs' },
                   { icon: Users, value: String(totalMembers), label: 'Participants' },
-                  { icon: Layers, value: '10', label: 'Exercices Fusion 360' },
+                  { icon: Layers, value: String(totalExercisesCount), label: 'Exercices Fusion 360' },
                   { icon: TrendingUp, value: `${avgProgress}%`, label: 'Avancement moyen' },
                 ].map((stat) => {
                   const Icon = stat.icon;
@@ -711,56 +754,47 @@ export default function PublicPublicationPage() {
                   Cotes réelles &amp; Exercices.
                 </h2>
 
-                {/* Contrôles circulaires */}
+                {/* Contrôles circulaires dynamiques */}
                 <div className="flex items-center gap-3 pt-1">
                   <button
-                    onClick={() => setActiveSpec('P1')}
-                    className={`w-11 h-11 rounded-full border flex items-center justify-center transition ${
-                      activeSpec === 'P1'
-                        ? 'bg-teal-600 border-teal-600 text-white shadow-sm'
-                        : 'border-slate-300 text-slate-600 hover:border-teal-600'
-                    }`}
-                    aria-label="P1"
+                    onClick={() => {
+                      const prevIdx = (activeSpecIdx - 1 + dynamicSpecs.length) % dynamicSpecs.length;
+                      setActiveSpec(dynamicSpecs[prevIdx].code);
+                    }}
+                    className="w-11 h-11 rounded-full border border-slate-300 text-slate-600 hover:border-teal-600 hover:bg-teal-600 hover:text-white flex items-center justify-center transition"
+                    aria-label="Projet précédent"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <span className="text-xs font-mono font-bold text-slate-600">
-                    {activeSpec === 'P1' ? '01 / 02' : '02 / 02'}
+                    {String(activeSpecIdx + 1).padStart(2, '0')} / {String(dynamicSpecs.length).padStart(2, '0')}
                   </span>
                   <button
-                    onClick={() => setActiveSpec('P2')}
-                    className={`w-11 h-11 rounded-full border flex items-center justify-center transition ${
-                      activeSpec === 'P2'
-                        ? 'bg-teal-600 border-teal-600 text-white shadow-sm'
-                        : 'border-slate-300 text-slate-600 hover:border-teal-600'
-                    }`}
-                    aria-label="P2"
+                    onClick={() => {
+                      const nextIdx = (activeSpecIdx + 1) % dynamicSpecs.length;
+                      setActiveSpec(dynamicSpecs[nextIdx].code);
+                    }}
+                    className="w-11 h-11 rounded-full border border-slate-300 text-slate-600 hover:border-teal-600 hover:bg-teal-600 hover:text-white flex items-center justify-center transition"
+                    aria-label="Projet suivant"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => setActiveSpec('P1')}
-                    className={`px-3.5 py-2 rounded-full text-xs font-bold border transition ${
-                      activeSpec === 'P1'
-                        ? 'bg-[#16426B] text-white border-[#16426B]'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'
-                    }`}
-                  >
-                    P1 · Smart MED BOX
-                  </button>
-                  <button
-                    onClick={() => setActiveSpec('P2')}
-                    className={`px-3.5 py-2 rounded-full text-xs font-bold border transition ${
-                      activeSpec === 'P2'
-                        ? 'bg-teal-600 text-white border-teal-600'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'
-                    }`}
-                  >
-                    P2 · Smart AGRO
-                  </button>
+                  {dynamicSpecs.map((s) => (
+                    <button
+                      key={s.code}
+                      onClick={() => setActiveSpec(s.code)}
+                      className={`px-3.5 py-2 rounded-full text-xs font-bold border transition ${
+                        spec.code === s.code
+                          ? 'bg-[#16426B] text-white border-[#16426B]'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      {s.code} · {s.name}
+                    </button>
+                  ))}
                 </div>
 
                 {/* Carte Support officiel PDF */}

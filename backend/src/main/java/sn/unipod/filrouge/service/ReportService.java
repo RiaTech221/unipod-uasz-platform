@@ -28,6 +28,8 @@ public class ReportService {
     private final AttachmentContentRepository attachmentContentRepository;
     private final UserRepository userRepository;
     private final StorageService storageService;
+    private final ProjectSpecMapper specMapper;
+    private final AnnouncementService announcementService;
 
     public ReportService(
             ProjectRepository projectRepository,
@@ -37,7 +39,9 @@ public class ReportService {
             AttachmentRepository attachmentRepository,
             AttachmentContentRepository attachmentContentRepository,
             UserRepository userRepository,
-            StorageService storageService) {
+            StorageService storageService,
+            ProjectSpecMapper specMapper,
+            AnnouncementService announcementService) {
         this.projectRepository = projectRepository;
         this.exerciseRepository = exerciseRepository;
         this.dailyReportRepository = dailyReportRepository;
@@ -46,12 +50,16 @@ public class ReportService {
         this.attachmentContentRepository = attachmentContentRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
+        this.specMapper = specMapper;
+        this.announcementService = announcementService;
     }
 
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard() {
         List<ProjectResponse> projects = projectRepository.findAll().stream()
-                .sorted(Comparator.comparing(Project::getCode))
+                .filter(Project::isActive)
+                .sorted(Comparator.comparing(Project::getDisplayOrder, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(Project::getCode))
                 .map(this::toProjectResponse)
                 .toList();
 
@@ -65,13 +73,16 @@ public class ReportService {
                 .map(this::toBlockerDto)
                 .toList();
 
-        return new DashboardResponse(projects, recentReports, openBlockers);
+        List<AnnouncementDto> announcements = announcementService.listAll();
+
+        return new DashboardResponse(projects, recentReports, openBlockers, announcements);
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> listProjects() {
         return projectRepository.findAll().stream()
-                .sorted(Comparator.comparing(Project::getCode))
+                .sorted(Comparator.comparing(Project::getDisplayOrder, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(Project::getCode))
                 .map(this::toProjectResponse)
                 .toList();
     }
@@ -262,6 +273,16 @@ public class ReportService {
                 p.getTitle(),
                 p.getDescription(),
                 p.getProgressPercent(),
+                p.getDisplayOrder(),
+                p.getCategory(),
+                p.getBadge(),
+                p.getPhotoUrl(),
+                specMapper.toPdfInfo(p),
+                specMapper.parseStringList(p.getTagsJson()),
+                specMapper.parseArchitecture(p.getArchitectureJson()),
+                specMapper.parseHighlights(p.getHighlightsJson()),
+                specMapper.parseStringList(p.getControlsJson()),
+                p.isActive(),
                 memberCount,
                 chief != null ? chief.getFullName() : null,
                 chief != null ? chief.getId() : null,

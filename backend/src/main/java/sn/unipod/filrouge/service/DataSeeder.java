@@ -4,10 +4,14 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import sn.unipod.filrouge.dto.ProjectDtos.ArchitectureBlockDto;
+import sn.unipod.filrouge.dto.ProjectDtos.HighlightSpecDto;
+import sn.unipod.filrouge.model.Announcement;
 import sn.unipod.filrouge.model.Exercise;
 import sn.unipod.filrouge.model.Project;
 import sn.unipod.filrouge.model.User;
 import sn.unipod.filrouge.model.enums.Role;
+import sn.unipod.filrouge.repository.AnnouncementRepository;
 import sn.unipod.filrouge.repository.ExerciseRepository;
 import sn.unipod.filrouge.repository.ProjectRepository;
 import sn.unipod.filrouge.repository.UserRepository;
@@ -20,27 +24,35 @@ public class DataSeeder implements CommandLineRunner {
     private final ProjectRepository projectRepository;
     private final ExerciseRepository exerciseRepository;
     private final UserRepository userRepository;
+    private final AnnouncementRepository announcementRepository;
     private final PasswordEncoder passwordEncoder;
     private final CredentialGeneratorService credentialGenerator;
+    private final ProjectSpecMapper specMapper;
 
     public DataSeeder(
             ProjectRepository projectRepository,
             ExerciseRepository exerciseRepository,
             UserRepository userRepository,
+            AnnouncementRepository announcementRepository,
             PasswordEncoder passwordEncoder,
-            CredentialGeneratorService credentialGenerator) {
+            CredentialGeneratorService credentialGenerator,
+            ProjectSpecMapper specMapper) {
         this.projectRepository = projectRepository;
         this.exerciseRepository = exerciseRepository;
         this.userRepository = userRepository;
+        this.announcementRepository = announcementRepository;
         this.passwordEncoder = passwordEncoder;
         this.credentialGenerator = credentialGenerator;
+        this.specMapper = specMapper;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
         if (projectRepository.count() > 0) {
+            ensureProjectSpecs();
             ensureAdditionalExercises();
+            ensureDefaultAnnouncements();
             return;
         }
 
@@ -130,7 +142,104 @@ public class DataSeeder implements CommandLineRunner {
         seedParticipant("Aminata", "Diop", "78 137 66 91", null, null);
         seedParticipant("Ibrahima", "Sylla", "77 518 63 53", null, null);
 
+        ensureProjectSpecs();
         ensureAdditionalExercises();
+        ensureDefaultAnnouncements();
+    }
+
+    private void ensureProjectSpecs() {
+        projectRepository.findByCodeIgnoreCase("P1").ifPresent(p1 -> {
+            if (p1.getCategory() == null) {
+                p1.setDisplayOrder(1);
+                p1.setCategory("SANTÉ · EMBARQUÉ");
+                p1.setBadge("Boîtier médical");
+                p1.setPhotoUrl("/photos/p1.jpg");
+                p1.setPdfUrl("/docs/Smart_MED_BOX_CAO_Fusion360.pdf");
+                p1.setPdfFileName("Smart_MED_BOX_CAO_Fusion360.pdf");
+                p1.setPdfTitle("Cahier CAO — Smart MED BOX");
+                p1.setPdfPages("20 pages");
+                p1.setPdfMeta("Module 1 · Modélisation paramétrique 3D (5 h)");
+                p1.setTagsJson(specMapper.toJson(List.of("ESP32", "RTC DS3231", "Écran LCD", "LED + Buzzer", "4 Compartiments")));
+                p1.setArchitectureJson(specMapper.toJson(List.of(
+                        new ArchitectureBlockDto("01", "Temps · RTC DS3231", "Déclenche les rappels aux horaires prévus."),
+                        new ArchitectureBlockDto("02", "Alerte · LED + Buzzer", "Signal visuel (Ø5 mm) et sonore au moment de la prise."),
+                        new ArchitectureBlockDto("03", "Affichage · Écran LCD", "Affiche l'heure et les consignes (fenêtre 72 × 25 mm)."),
+                        new ArchitectureBlockDto("04", "Acquittement · Bouton", "Bouton poussoir Ø16 mm enregistré par l'ESP32.")
+                )));
+                p1.setHighlightsJson(specMapper.toJson(List.of(
+                        new HighlightSpecDto("Boîtier principal", "240 × 180 × 90 mm (parois 3 mm, cloison centrale)"),
+                        new HighlightSpecDto("Zone médicaments (avant)", "4 cases : Matin · Midi · Soir · Nuit (53,25 mm / case)"),
+                        new HighlightSpecDto("Couvercle électronique", "233,2 × 92,7 × 3 mm — LCD 72×25, LED Ø5, Bouton Ø16"),
+                        new HighlightSpecDto("Couvercle compartiments", "233,2 × 79,7 × 3 mm — languette 20 × 6,4 mm")
+                )));
+                p1.setControlsJson(specMapper.toJson(List.of(
+                        "Médicaments totalement isolés de la zone électronique",
+                        "Aucun chevauchement entre composants et parois",
+                        "Port USB, alimentation et commandes accessibles",
+                        "Jeu de câblage prévu vers le couvercle arrière"
+                )));
+                projectRepository.save(p1);
+            }
+        });
+
+        projectRepository.findByCodeIgnoreCase("P2").ifPresent(p2 -> {
+            if (p2.getCategory() == null) {
+                p2.setDisplayOrder(2);
+                p2.setCategory("AGRITECH · ARROSAGE");
+                p2.setBadge("Station autonome");
+                p2.setPhotoUrl("/photos/p2.jpg");
+                p2.setPdfUrl("/docs/Smart_AGRO_Station_CAO_Fusion360.pdf");
+                p2.setPdfFileName("Smart_AGRO_Station_CAO_Fusion360.pdf");
+                p2.setPdfTitle("Cahier CAO — Smart AGRO Station");
+                p2.setPdfPages("25 pages");
+                p2.setPdfMeta("Module 1 · CAO Fusion 360 & Découpe laser");
+                p2.setTagsJson(specMapper.toJson(List.of("ESP32 + Relais", "Pompe 12V", "Bac Laser 5mm", "Capteur Sol", "Support en L")));
+                p2.setArchitectureJson(specMapper.toJson(List.of(
+                        new ArchitectureBlockDto("01", "Culture · Bac & Capteur", "Bac rectangulaire 4 plants + sonde d'humidité du sol."),
+                        new ArchitectureBlockDto("02", "Électronique · Boîtier", "Boîtier fermé démontable (ESP32, relais, alim 12 V – 5 A)."),
+                        new ArchitectureBlockDto("03", "Arrosage · Circuit eau", "Bouteille recyclée → pompe 12 V → tuyau perforé 4 points."),
+                        new ArchitectureBlockDto("04", "Structure · Support en L", "Base + panneau vertical reliés par 3 équerres et 4 pieds.")
+                )));
+                p2.setHighlightsJson(specMapper.toJson(List.of(
+                        new HighlightSpecDto("Support en L (bois)", "Base & panneau contreplaqué 500 × 350 × 10 mm + 3 équerres"),
+                        new HighlightSpecDto("Bac de culture (laser)", "Contreplaqué 5 mm, 4 pattes extérieures (trous Ø5,5 mm)"),
+                        new HighlightSpecDto("Boîtier électronique", "190 × 130 mm — LCD 84×28, LED Ø8, Buzzer Ø16, Bouton Ø12"),
+                        new HighlightSpecDto("Équerres & Pieds", "Équerre 50 × 47 × 30 mm (ép. 3) · Pieds Ø24 × 8 mm")
+                )));
+                p2.setControlsJson(specMapper.toJson(List.of(
+                        "Planche de base et panneau vertical solidaires à 90°",
+                        "Chemins d'eau tenus à l'écart de l'alimentation 12 V",
+                        "Pompe, réservoir et port USB facilement accessibles",
+                        "Tuyaux sans pli ni pincement, fils guidés par clips"
+                )));
+                projectRepository.save(p2);
+            }
+        });
+    }
+
+    private void ensureDefaultAnnouncements() {
+        if (announcementRepository.count() > 0) {
+            return;
+        }
+        User admin = userRepository.findByEmailIgnoreCase("admin@unipod.sn").orElse(null);
+
+        Announcement a1 = new Announcement();
+        a1.setTitle("Bienvenue sur la plateforme UniPod UASZ v2");
+        a1.setContent("Les projets, cotes CAO, exercices et annonces d'atelier sont désormais gérés dynamiquement. Pensez à mettre à jour votre rapport quotidien après chaque séance.");
+        a1.setCategory("INFO");
+        a1.setPinned(true);
+        a1.setPublicVisible(true);
+        a1.setAuthor(admin);
+        announcementRepository.save(a1);
+
+        Announcement a2 = new Announcement();
+        a2.setTitle("Préparation des prototypes & restitution scientifique");
+        a2.setContent("Les chefs de groupe peuvent utiliser le pré-remplissage automatique dans l'onglet Restitution pour consolider leurs rapports quotidiens avant export PDF.");
+        a2.setCategory("SOUTENANCE");
+        a2.setPinned(false);
+        a2.setPublicVisible(true);
+        a2.setAuthor(admin);
+        announcementRepository.save(a2);
     }
 
     private void ensureAdditionalExercises() {

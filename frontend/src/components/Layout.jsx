@@ -4,6 +4,7 @@ import {
   Users,
   ClipboardCheck,
   BookOpen,
+  FolderKanban,
   Globe,
   LogOut,
 } from 'lucide-react';
@@ -26,6 +27,13 @@ export default function Layout() {
       label: 'Équipe & Répartition',
       short: 'Équipe',
       icon: Users,
+      show: user?.role === 'ADMIN',
+    },
+    {
+      to: '/projets-admin',
+      label: 'Projets & Annonces',
+      short: 'Projets',
+      icon: FolderKanban,
       show: user?.role === 'ADMIN',
     },
     {

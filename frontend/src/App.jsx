@@ -5,6 +5,7 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import ParticipantsPage from './pages/ParticipantsPage';
+import ProjectsAdminPage from './pages/ProjectsAdminPage';
 import DailyReportPage from './pages/DailyReportPage';
 import ScientificReportPage from './pages/ScientificReportPage';
 import PublicPublicationPage from './pages/PublicPublicationPage';
@@ -59,6 +60,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
                     <ParticipantsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="projets-admin"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <ProjectsAdminPage />
                   </ProtectedRoute>
                 }
               />

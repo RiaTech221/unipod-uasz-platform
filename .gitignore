@@ -21,15 +21,24 @@ target/
 *.mv.db
 *.trace.db
 
-# Frontend (Node / Vite)
+# Frontend & Mobile (Node / Vite / Expo)
 frontend/node_modules/
+mobile/node_modules/
 node_modules/
 frontend/dist/
+mobile/dist/
+mobile/.expo/
+.expo/
 dist/
 .vercel/
 .env
 .env.local
 .env.*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
 
 # Archives volumineuses
 *.zip

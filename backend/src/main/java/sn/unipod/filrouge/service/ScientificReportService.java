@@ -29,6 +29,7 @@ public class ScientificReportService {
     private final AttachmentContentRepository attachmentContentRepository;
     private final ReportService reportService;
     private final StorageService storageService;
+    private final ProjectSpecMapper specMapper;
 
     public ScientificReportService(
             ScientificReportRepository scientificReportRepository,
@@ -40,7 +41,8 @@ public class ScientificReportService {
             AttachmentRepository attachmentRepository,
             AttachmentContentRepository attachmentContentRepository,
             ReportService reportService,
-            StorageService storageService) {
+            StorageService storageService,
+            ProjectSpecMapper specMapper) {
         this.scientificReportRepository = scientificReportRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
@@ -51,6 +53,7 @@ public class ScientificReportService {
         this.attachmentContentRepository = attachmentContentRepository;
         this.reportService = reportService;
         this.storageService = storageService;
+        this.specMapper = specMapper;
     }
 
     @Transactional
@@ -207,10 +210,18 @@ public class ScientificReportService {
     @Transactional(readOnly = true)
     public List<PublicProjectCard> listPublicOverview() {
         return projectRepository.findAll().stream()
-                .sorted(java.util.Comparator.comparing(Project::getCode))
+                .filter(Project::isActive)
+                .sorted(java.util.Comparator.comparing(Project::getDisplayOrder, java.util.Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(Project::getCode))
                 .map(p -> {
                     ScientificReport sr = scientificReportRepository.findByProjectId(p.getId()).orElse(null);
                     int members = (int) userRepository.countByProjectId(p.getId());
+                    User chief = userRepository.findByProjectIdAndRole(p.getId(), Role.CHEF_GROUPE).orElse(null);
+                    List<sn.unipod.filrouge.dto.ProjectDtos.ExerciseResponse> exercises =
+                            exerciseRepository.findByProjectIdOrderByOrderIndexAsc(p.getId()).stream()
+                                    .map(e -> new sn.unipod.filrouge.dto.ProjectDtos.ExerciseResponse(
+                                            e.getId(), e.getOrderIndex(), e.getCode(), e.getTitle(), e.getObjective(), e.getDeliverable()))
+                                    .toList();
                     boolean pub = sr != null && sr.isPublished();
                     return new PublicProjectCard(
                             p.getId(),
@@ -222,7 +233,18 @@ public class ScientificReportService {
                             pub,
                             pub ? sr.getTitle() : null,
                             pub ? sr.getAbstractText() : null,
-                            pub ? sr.getPublishedAt() : null
+                            pub ? sr.getPublishedAt() : null,
+                            p.getDisplayOrder(),
+                            p.getCategory(),
+                            p.getBadge(),
+                            p.getPhotoUrl(),
+                            specMapper.toPdfInfo(p),
+                            specMapper.parseStringList(p.getTagsJson()),
+                            specMapper.parseArchitecture(p.getArchitectureJson()),
+                            specMapper.parseHighlights(p.getHighlightsJson()),
+                            specMapper.parseStringList(p.getControlsJson()),
+                            chief != null ? chief.getFullName() : null,
+                            exercises
                     );
                 })
                 .toList();

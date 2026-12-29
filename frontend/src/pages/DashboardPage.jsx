@@ -14,6 +14,8 @@ import {
   FileText,
   Image as ImageIcon,
   Layers,
+  Megaphone,
+  Pin,
   Sprout,
   TrendingUp,
   Users,
@@ -128,6 +130,7 @@ export default function DashboardPage() {
 
   const projects = data?.projects || [];
   const openBlockers = data?.openBlockers || [];
+  const announcements = data?.announcements || [];
   const allReports = data?.recentReports || [];
   const reports = allReports.filter(
     (r) => filterProject === 'ALL' || r.projectCode === filterProject
@@ -197,6 +200,51 @@ export default function DashboardPage() {
           );
         })}
       </div>
+
+      {/* Fil d'annonces d'atelier (dynamique) */}
+      {announcements.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#16426B] flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-teal-600" />
+              Annonces d&apos;atelier ({announcements.length})
+            </h2>
+            {user?.role === 'ADMIN' && (
+              <Link
+                to="/projets-admin"
+                className="text-xs font-bold text-teal-700 hover:underline"
+              >
+                Gérer →
+              </Link>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {announcements.slice(0, 4).map((a) => (
+              <div
+                key={a.id}
+                className={`p-3.5 rounded-xl border ${
+                  a.pinned
+                    ? 'bg-amber-50/60 border-amber-200/80'
+                    : 'bg-slate-50/70 border-slate-200/70'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  {a.pinned && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      <Pin className="w-2.5 h-2.5" /> Épinglée
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#16426B] text-[10px] font-bold">
+                    {a.category}
+                  </span>
+                </div>
+                <div className="text-xs font-bold text-[#16426B]">{a.title}</div>
+                <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">{a.content}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Cartes Projets P1 & P2 épurées */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -329,6 +377,51 @@ export default function DashboardPage() {
           );
         })}
       </div>
+
+      {/* Fil d'annonces d'atelier (dynamique) */}
+      {announcements.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#16426B] flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-teal-600" />
+              Annonces d&apos;atelier ({announcements.length})
+            </h2>
+            {user?.role === 'ADMIN' && (
+              <Link
+                to="/projets-admin"
+                className="text-xs font-bold text-teal-700 hover:underline"
+              >
+                Gérer →
+              </Link>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {announcements.slice(0, 4).map((a) => (
+              <div
+                key={a.id}
+                className={`p-3.5 rounded-xl border ${
+                  a.pinned
+                    ? 'bg-amber-50/60 border-amber-200/80'
+                    : 'bg-slate-50/70 border-slate-200/70'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  {a.pinned && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      <Pin className="w-2.5 h-2.5" /> Épinglée
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#16426B] text-[10px] font-bold">
+                    {a.category}
+                  </span>
+                </div>
+                <div className="text-xs font-bold text-[#16426B]">{a.title}</div>
+                <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">{a.content}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Blocages & Historique côte à côte sur grand écran si peu chargé, ou empilés proprement */}
       {openBlockers.length > 0 && (

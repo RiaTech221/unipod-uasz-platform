@@ -36,7 +36,18 @@ public class ScientificReportDtos {
             boolean published,
             String articleTitle,
             String abstractText,
-            Instant publishedAt
+            Instant publishedAt,
+            Integer displayOrder,
+            String category,
+            String badge,
+            String photoUrl,
+            ProjectDtos.PdfInfoDto pdf,
+            List<String> tags,
+            List<ProjectDtos.ArchitectureBlockDto> architecture,
+            List<ProjectDtos.HighlightSpecDto> highlights,
+            List<String> controls,
+            String chiefName,
+            List<ProjectDtos.ExerciseResponse> exercises
     ) {}
 
     public record ScientificReportUpdateRequest(
